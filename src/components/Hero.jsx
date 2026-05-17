@@ -67,7 +67,7 @@ const Hero = ({ onNavigate }) => {
                             color: 'white',
                             marginBottom: '5px',
                             textShadow: '0 2px 8px rgba(0,0,0,0.8)'
-                        }}>NewBeeDrone</h2>
+                        }}>RoboXpressbd</h2>
                         <h1 style={{
                             fontSize: '1.6rem',
                             fontWeight: '800',

@@ -15,6 +15,11 @@ import OrderReceivedPage from './components/OrderReceivedPage';
 import AboutUs from './components/AboutUs';
 import ShippingReturns from './components/ShippingReturns';
 import TermsConditions from './components/TermsConditions';
+import AdminLogin from './components/AdminLogin';
+import AdminPanel from './components/AdminPanel';
+import Login from './components/Login';
+import FlashSale from './components/FlashSale';
+import CountdownTimer from './components/CountdownTimer';
 
 const App = () => {
   const [products, setProducts] = useState([]);
@@ -30,6 +35,25 @@ const App = () => {
   });
   const [productCategory, setProductCategory] = useState(() => localStorage.getItem('app_product_category') || null);
   const [productVendor, setProductVendor] = useState(() => localStorage.getItem('app_product_vendor') || null);
+
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem('user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [token, setToken] = useState(() => localStorage.getItem('token') || null);
+
+  const handleLoginSuccess = (userData, userToken) => {
+    setUser(userData);
+    setToken(userToken);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('user');
+    localStorage.removeItem('token');
+    setView('home');
+  };
 
   // Persistence Effects
   useEffect(() => { localStorage.setItem('app_view', view); }, [view]);
@@ -80,9 +104,37 @@ const App = () => {
   };
 
   useEffect(() => {
-    axios.get('http://localhost:5000/api/products')
-      .then(res => setProducts(res.data))
-      .catch(err => console.error("Failed to fetch products", err));
+    Promise.all([
+      axios.get('http://localhost:5000/api/products'),
+      axios.get('http://localhost:5000/api/settings')
+    ])
+      .then(([prodRes, setRes]) => {
+        let isEnabled = true;
+        if (setRes.data.globalFlashSaleEnabled !== undefined) {
+            isEnabled = setRes.data.globalFlashSaleEnabled;
+        } else if (setRes.data.bannerTimerEnabled !== undefined) {
+            isEnabled = setRes.data.bannerTimerEnabled;
+        }
+
+        if (!isEnabled) {
+            // Globally turn off flash sales on frontend without altering DB
+            const modifiedProducts = prodRes.data.map(p => ({...p, flashSale: false}));
+            setProducts(modifiedProducts);
+            setSelectedProduct(prev => {
+              if (!prev) return prev;
+              const fresh = modifiedProducts.find(p => p.sku === prev.sku || p.name === prev.name);
+              return fresh || prev;
+            });
+        } else {
+            setProducts(prodRes.data);
+            setSelectedProduct(prev => {
+              if (!prev) return prev;
+              const fresh = prodRes.data.find(p => p.sku === prev.sku || p.name === prev.name);
+              return fresh || prev;
+            });
+        }
+      })
+      .catch(err => console.error("Failed to fetch data", err));
   }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -281,6 +333,8 @@ const App = () => {
         wishlistCount={wishlistCount}
         currency={currency}
         setCurrency={setCurrency}
+        user={user}
+        onLogout={handleLogout}
       />
 
       {view === 'home' && (
@@ -293,9 +347,18 @@ const App = () => {
               <p style={{ textAlign: 'center' }}>Loading products...</p>
             ) : (
               <div className="product-grid-4">
-                {products.slice(0, 4).map((p, idx) => (
+                {products.slice(0, 4).map((p, idx) => {
+                  const isSaleActive = p.flashSale && p.flashSaleEnd && new Date(p.flashSaleEnd) > new Date();
+                  const currentPrice = isSaleActive ? p.flashSalePrice : p.price;
+
+                  return (
                   <div className="product-card-v2" key={idx} onClick={() => showProductDetail(p)} style={{ cursor: 'pointer' }}>
                     <div className="card-image-wrapper">
+                      {isSaleActive && (
+                        <div style={{ position: 'absolute', top: '10px', left: '10px', zIndex: '10' }}>
+                          <CountdownTimer endTime={p.flashSaleEnd} />
+                        </div>
+                      )}
                       <div className="image-container">
                         {p.imageUrl ? (
                           <img src={p.imageUrl} alt={p.name} />
@@ -310,7 +373,16 @@ const App = () => {
                     <div className="card-details">
                       <p className="product-title" title={p.name} style={{ minHeight: '60px', fontSize: '0.9rem', lineHeight: '1.4' }}>{p.name}</p>
                       <div className="price-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '5px' }}>
-                        <span className="sale-price" style={{ fontSize: '1.1rem', color: '#d50055' }}>{convertPrice(p.price)}</span>
+                        <div style={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
+                          <span className="sale-price" style={{ fontSize: '1.1rem', color: isSaleActive ? '#d50055' : 'inherit' }}>
+                            {convertPrice(currentPrice)}
+                          </span>
+                          {isSaleActive && (
+                            <span style={{ textDecoration: 'line-through', color: '#999', fontSize: '0.8rem' }}>
+                              {convertPrice(p.price)}
+                            </span>
+                          )}
+                        </div>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -346,7 +418,7 @@ const App = () => {
                       </div>
                     </div>
                   </div>
-                ))}
+                );})}
               </div>
             )}
 
@@ -376,12 +448,14 @@ const App = () => {
 
       {/* Removed the modal popover logic since we are using full page view now */}
 
-      {view === 'free-offers' && <div style={{ padding: '50px', textAlign: 'center' }}><h2>Free Offers Page</h2><p>Coming Soon!</p></div>}
+      {view === 'flash-sale' && <FlashSale products={products} onProductClick={showProductDetail} convertPrice={convertPrice} />}
       {view === 'daily-deals' && <div style={{ padding: '50px', textAlign: 'center' }}><h2>Daily Deals Page</h2><p>Coming Soon!</p></div>}
       {view === 'cart' && <CartPage cartItems={cartItems} onUpdateQuantity={handleUpdateCartQty} onRemoveItem={handleRemoveCartItem} onCheckout={handleCheckout} convertPrice={convertPrice} />}
       {view === 'checkout' && <CheckoutPage cartItems={cartItems} onPlaceOrder={handlePlaceOrder} convertPrice={convertPrice} />}
       {view === 'order-received' && <OrderReceivedPage orderData={lastOrder} convertPrice={convertPrice} />}
-      {view === 'login' && <div style={{ padding: '50px', textAlign: 'center' }}><h2>Login</h2><p>Login functionality coming soon.</p></div>}
+      {view === 'login' && <Login onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />}
+      {view === 'admin-login' && <AdminLogin onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />}
+      {view === 'admin-panel' && (user?.role === 'admin' ? <AdminPanel /> : <AdminLogin onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />)}
       {view === 'about' && <AboutUs />}
       {view === 'shipping' && <ShippingReturns />}
       {view === 'terms' && <TermsConditions />}

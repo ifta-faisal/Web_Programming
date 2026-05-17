@@ -6,11 +6,14 @@ const productSchema = new mongoose.Schema({
     description: String,
     category: String,
     stock: { type: Number, default: 0 },
-    sku: { type: String, unique: true },
+    sku: { type: String, unique: true, sparse: true },
     vendor: String,
     imageUrl: String,
     images: [String],
-    specifications: { type: Map, of: String }  // Store specifications as key-value pairs
+    specifications: { type: Map, of: String },  // Store specifications as key-value pairs
+    flashSale: { type: Boolean, default: false },
+    flashSalePrice: Number,
+    flashSaleEnd: Date
 }, { timestamps: true });
 
 module.exports = mongoose.model('Product', productSchema);

@@ -2,7 +2,7 @@ import React from 'react';
 import './FeaturedBrands.css';
 
 const brands = [
-    "NewBeeDrone", "3DR", "APD", "AXISFLYING", "BetaFPV", "CADDX", "GemFan", "CNHL", "CUAV",
+    "RoboXpressbd", "3DR", "APD", "AXISFLYING", "BetaFPV", "CADDX", "GemFan", "CNHL", "CUAV",
     "DIATONE", "DJI", "Droning", "E-flite", "EMAX", "BETAFPV", "FPVCycle", "GEPRC", "GNB",
     "Happymodel", "HGLRC", "HOTA", "Holybro", "iFlight", "JHEMCU", "ISDT", "Lumenier",
     "Matek", "ORQA", "RadioMaster", "RunCam", "RushFPV", "Skyzone", "T-Motor", "TBS",
@@ -40,7 +40,7 @@ const FeaturedBrands = () => {
 
             <div className="floating-rewards-btn">
                 <div className="coin-icon">$</div>
-                <span>Earn NewBeePoints</span>
+                <span>Earn RoboPoints</span>
             </div>
             <div className="floating-top-btn" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
                 <span>TOP</span>

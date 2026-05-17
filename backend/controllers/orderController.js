@@ -123,3 +123,37 @@ exports.createOrder = async (req, res) => {
         res.status(500).json({ message: 'Error creating order' });
     }
 };
+
+exports.getOrders = async (req, res) => {
+    try {
+        if (!isDbConnected()) {
+            return res.status(200).json(localOrders);
+        }
+        const orders = await Order.find().sort({ createdAt: -1 });
+        res.status(200).json(orders);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error fetching orders' });
+    }
+};
+
+exports.updateOrderStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        if (!isDbConnected()) {
+            const order = localOrders.find(o => o._id === id);
+            if (!order) return res.status(404).json({ message: 'Order not found' });
+            order.status = status;
+            return res.status(200).json(order);
+        }
+
+        const order = await Order.findByIdAndUpdate(id, { status }, { new: true });
+        if (!order) return res.status(404).json({ message: 'Order not found' });
+        res.status(200).json(order);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error updating order status' });
+    }
+};

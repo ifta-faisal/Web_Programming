@@ -417,3 +417,14 @@ nav {
     font-size: 0.75rem;
     margin-bottom: 2px;
 }
+
+/* User Dropdown Styles */
+.user-dropdown button:hover {
+    background-color: #f9f9f9 !important;
+    color: #d50055;
+}
+
+.admin-shortcut a:hover {
+    color: #d50055 !important;
+    text-decoration: underline !important;
+}

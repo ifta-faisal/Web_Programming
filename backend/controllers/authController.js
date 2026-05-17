@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const sendEmail = require('../utils/emailService');
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 
 // Fallback in-memory storage
 let localUsers = [];
@@ -11,7 +12,12 @@ const isDbConnected = () => mongoose.connection.readyState === 1;
 
 exports.signup = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password, role, adminSecret } = req.body;
+        
+        let assignedRole = 'user';
+        if (role === 'admin' && adminSecret === process.env.ADMIN_SECRET) {
+            assignedRole = 'admin';
+        }
 
         // --- FALLBACK LOGIC ---
         if (!isDbConnected()) {
@@ -65,7 +71,8 @@ exports.signup = async (req, res) => {
                 password: hashedPassword,
                 otp,
                 otpExpires,
-                isVerified: false
+                isVerified: false,
+                role: assignedRole
             });
         } else {
             user.password = hashedPassword;
@@ -137,6 +144,69 @@ exports.verify = async (req, res) => {
         await user.save();
 
         res.status(200).json({ message: 'Account verified successfully' });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+exports.login = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        // --- FALLBACK LOGIC ---
+        if (!isDbConnected()) {
+            const user = localUsers.find(u => u.email === email);
+            if (!user) return res.status(400).json({ message: 'Invalid credentials' });
+            if (!user.isVerified) return res.status(400).json({ message: 'Please verify your email first' });
+            
+            // In fallback, we just check plain text password for simplicity
+            if (user.password !== password) return res.status(400).json({ message: 'Invalid credentials' });
+
+            const token = jwt.sign(
+                { id: user._id, email: user.email, role: user.role || 'user' },
+                process.env.JWT_SECRET || 'fallback_secret',
+                { expiresIn: '1d' }
+            );
+
+            return res.status(200).json({
+                message: 'Login successful',
+                token,
+                user: { id: user._id, email: user.email, role: user.role || 'user' }
+            });
+        }
+        // ----------------------
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(400).json({ message: 'Invalid credentials' });
+        }
+
+        if (!user.isVerified) {
+            return res.status(400).json({ message: 'Please verify your email first' });
+        }
+
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) {
+            return res.status(400).json({ message: 'Invalid credentials' });
+        }
+
+        const token = jwt.sign(
+            { id: user._id, email: user.email, role: user.role },
+            process.env.JWT_SECRET || 'fallback_secret',
+            { expiresIn: '1d' }
+        );
+
+        res.status(200).json({
+            message: 'Login successful',
+            token,
+            user: {
+                id: user._id,
+                email: user.email,
+                role: user.role
+            }
+        });
 
     } catch (error) {
         console.error(error);

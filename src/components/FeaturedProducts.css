@@ -60,10 +60,12 @@
     opacity: 0.9;
 }
 
-.sale-badge {
+.featured-section .sale-badge {
     position: absolute;
     bottom: 10px;
     right: 10px;
+    top: auto;
+    left: auto;
     background: #d50055;
     color: white;
     padding: 4px 12px;

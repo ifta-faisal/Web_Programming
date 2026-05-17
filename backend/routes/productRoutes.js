@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const { uploadProducts, getProducts } = require('../controllers/productController');
+const { uploadProducts, getProducts, createProduct, updateProduct, deleteProduct } = require('../controllers/productController');
+const { protect, admin } = require('../utils/authMiddleware');
 const path = require('path');
 const fs = require('fs');
 
@@ -21,7 +22,10 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-router.post('/upload', upload.single('file'), uploadProducts);
 router.get('/', getProducts);
+router.post('/upload', protect, admin, upload.single('file'), uploadProducts);
+router.post('/', protect, admin, createProduct);
+router.put('/:id', protect, admin, updateProduct);
+router.delete('/:id', protect, admin, deleteProduct);
 
 module.exports = router;

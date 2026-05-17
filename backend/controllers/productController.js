@@ -363,7 +363,8 @@ exports.seedProductsFromCsv = (filePath) => {
                 // Optional: Check duplication before insert
                 try {
                     // FORCE CLEAR DB to ensure new parsing logic applies (images)
-                    await Product.deleteMany({});
+                    const count = await Product.countDocuments();
+                    if (count > 0) return;
                     console.log('Cleared existing products for fresh seed.');
 
                     await Product.insertMany(results);
@@ -565,9 +566,60 @@ exports.uploadProducts = (req, res) => {
                 console.error(error);
                 res.status(500).json({ message: 'Error saving products', error: error.message });
             }
-        })
-        .on('error', (error) => {
-            console.error(error);
-            res.status(500).json({ message: 'Error processing csv' });
         });
+};
+
+
+
+
+exports.createProduct = async (req, res) => {
+    try {
+        if (!isDbConnected()) {
+            const product = { ...req.body, _id: Date.now().toString() };
+            localProducts.push(product);
+            return res.status(201).json(product);
+        }
+        const product = new Product(req.body);
+        await product.save();
+        res.status(201).json(product);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error creating product' });
+    }
+};
+
+exports.updateProduct = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isDbConnected()) {
+            const index = localProducts.findIndex(p => p._id === id);
+            if (index === -1) return res.status(404).json({ message: 'Product not found' });
+            localProducts[index] = { ...localProducts[index], ...req.body };
+            return res.status(200).json(localProducts[index]);
+        }
+        const product = await Product.findByIdAndUpdate(id, req.body, { new: true });
+        if (!product) return res.status(404).json({ message: 'Product not found' });
+        res.status(200).json(product);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error updating product' });
+    }
+};
+
+exports.deleteProduct = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isDbConnected()) {
+            const index = localProducts.findIndex(p => p._id === id);
+            if (index === -1) return res.status(404).json({ message: 'Product not found' });
+            localProducts.splice(index, 1);
+            return res.status(200).json({ message: 'Product deleted successfully' });
+        }
+        const product = await Product.findByIdAndDelete(id);
+        if (!product) return res.status(404).json({ message: 'Product not found' });
+        res.status(200).json({ message: 'Product deleted successfully' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error deleting product' });
+    }
 };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './ProductDetailModal.css';
+import CountdownTimer from './CountdownTimer';
 
 const ProductDetailModal = ({ product, allProducts, onClose, isPage, onAddToCart, onAddToWishlist, convertPrice, onNavigateToProduct, onAddToCartAny }) => {
     if (!product) return null;
@@ -17,9 +18,12 @@ const ProductDetailModal = ({ product, allProducts, onClose, isPage, onAddToCart
     const handleIncrease = () => setQuantity(prev => prev + 1);
     const handleDecrease = () => setQuantity(prev => (prev > 1 ? prev - 1 : 1));
 
+    const isSaleActive = product.flashSale && product.flashSaleEnd && new Date(product.flashSaleEnd) > new Date();
+    const currentPrice = isSaleActive ? product.flashSalePrice : product.price;
+
     const handleAddToCart = () => {
         if (onAddToCart) onAddToCart(quantity);
-        alert(`Added ${quantity} of ${product.name} to cart!`);
+        alert(`Added ${quantity} of ${product.name} to cart! (Price: ${convertPrice(currentPrice)})`);
     };
 
     const handleShopPay = () => {
@@ -71,8 +75,18 @@ const ProductDetailModal = ({ product, allProducts, onClose, isPage, onAddToCart
                             Availability: <span className="availability-status">{product.stock > 0 ? 'In Stock' : 'Available on backorder'}</span>
                         </div>
 
-                        <div className="modal-price-box">
-                            <span className="modal-price">{convertPrice(product.price)}</span>
+                        <div className="modal-price-box" style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                            <span className="modal-price" style={{ color: isSaleActive ? '#d50055' : 'inherit' }}>
+                                {convertPrice(currentPrice)}
+                            </span>
+                            {isSaleActive && (
+                                <>
+                                    <span style={{ textDecoration: 'line-through', color: '#999', fontSize: '1rem' }}>
+                                        {convertPrice(product.price)}
+                                    </span>
+                                    <CountdownTimer endTime={product.flashSaleEnd} />
+                                </>
+                            )}
                         </div>
 
                         <div className="modal-divider"></div>

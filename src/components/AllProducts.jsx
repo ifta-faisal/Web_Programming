@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import './AllProducts.css';
+import CountdownTimer from './CountdownTimer';
 
 const AllProducts = ({ products, onProductClick, initialCategory, initialVendor, convertPrice }) => {
     // ---- FILTER STATE ----
@@ -426,26 +427,44 @@ const AllProducts = ({ products, onProductClick, initialCategory, initialVendor,
                             No products match your selection.
                         </div>
                     ) : (
-                        currentItems.map((p, idx) => (
-                            <div className="ap-product-card" key={idx} onClick={() => onProductClick(p)} style={{ cursor: 'pointer' }}>
-                                <div className="ap-image-wrapper">
-                                    {p.imageUrl ? (
-                                        <img src={p.imageUrl} alt={p.name} />
-                                    ) : (
-                                        <div style={{ color: '#ccc', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>No Image</div>
-                                    )}
-                                    <div className="ap-add-to-cart-overlay">
-                                        <svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" /></svg>
-                                        ADD TO CART
-                                    </div>
-                                </div>
-                                <div className="ap-info">
-                                    <div className="ap-title" title={p.name}>{p.name}</div>
-                                    <div className="ap-vendor">{p.vendor}</div>
-                                    <div className="ap-price">{convertPrice(p.price)}</div>
-                                </div>
-                            </div>
-                        ))
+                        currentItems.map((p, idx) => {
+                                const isSaleActive = p.flashSale && p.flashSaleEnd && new Date(p.flashSaleEnd) > new Date();
+                                const currentPrice = isSaleActive ? p.flashSalePrice : p.price;
+                                return (
+                                 <div className="ap-product-card" key={idx} onClick={() => onProductClick(p)} style={{ cursor: 'pointer', position: 'relative' }}>
+                                     <div className="ap-image-wrapper">
+                                         {isSaleActive && (
+                                             <div style={{ position: 'absolute', top: '10px', left: '10px', zIndex: '10' }}>
+                                                 <CountdownTimer endTime={p.flashSaleEnd} />
+                                             </div>
+                                         )}
+                                         {p.imageUrl ? (
+                                             <img src={p.imageUrl} alt={p.name} />
+                                         ) : (
+                                             <div style={{ color: '#ccc', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>No Image</div>
+                                         )}
+                                         <div className="ap-add-to-cart-overlay">
+                                             <svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" /></svg>
+                                             ADD TO CART
+                                         </div>
+                                     </div>
+                                     <div className="ap-info">
+                                         <div className="ap-title" title={p.name}>{p.name}</div>
+                                         <div className="ap-vendor">{p.vendor}</div>
+                                         <div className="ap-price-row" style={{ display: 'flex', gap: '8px', alignItems: 'baseline' }}>
+                                             <div className="ap-price" style={{ color: isSaleActive ? '#d50055' : 'inherit' }}>
+                                                 {convertPrice(currentPrice)}
+                                             </div>
+                                             {isSaleActive && (
+                                                 <div style={{ textDecoration: 'line-through', color: '#999', fontSize: '0.8rem' }}>
+                                                     {convertPrice(p.price)}
+                                                 </div>
+                                             )}
+                                         </div>
+                                     </div>
+                                 </div>
+                               );
+                        })
                     )}
                 </main>
             </div>
@@ -484,7 +503,7 @@ const AllProducts = ({ products, onProductClick, initialCategory, initialVendor,
                     <circle cx="12" cy="12" r="10" />
                     <path d="M12 6v6l4 2" />
                 </svg>
-                Earn NewBeePoints
+                Earn RoboPoints
             </button> */}
         </div>
     );

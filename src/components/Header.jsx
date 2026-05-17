@@ -18,8 +18,9 @@ import img15 from '../assets/Printer.jpg';
 import img16 from '../assets/Filament.jpg';
 import logoHeader from '../assets/logo_header.png';
 
-const Header = ({ onNavigate, theme, onToggleTheme, onSearch, cartCount, wishlistCount, currency, setCurrency }) => {
+const Header = ({ onNavigate, theme, onToggleTheme, onSearch, cartCount, wishlistCount, currency, setCurrency, user, onLogout }) => {
     const [searchTerm, setSearchTerm] = React.useState('');
+    const [showUserMenu, setShowUserMenu] = React.useState(false);
 
     const handleInput = (e) => {
         setSearchTerm(e.target.value);
@@ -100,11 +101,51 @@ const Header = ({ onNavigate, theme, onToggleTheme, onSearch, cartCount, wishlis
 
 
 
-                    <button className="icon-only-btn" onClick={() => onNavigate('login')}>
-                        <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                    </button>
+                    <div className="user-menu-container" style={{ position: 'relative' }}>
+                        <button className="icon-only-btn" onClick={() => user ? setShowUserMenu(!showUserMenu) : onNavigate('login')}>
+                            <svg width="24" height="24" fill={user ? "#d50055" : "none"} stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </button>
+                        
+                        {showUserMenu && user && (
+                            <div className="user-dropdown" style={{
+                                position: 'absolute',
+                                top: '100%',
+                                right: '0',
+                                background: 'white',
+                                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                                borderRadius: '8px',
+                                padding: '10px 0',
+                                minWidth: '150px',
+                                zIndex: 1000,
+                                border: '1px solid #eee'
+                            }}>
+                                <div style={{ padding: '8px 16px', borderBottom: '1px solid #eee', fontSize: '0.8rem', color: '#666' }}>
+                                    {user.email}
+                                </div>
+                                {user.role === 'admin' && (
+                                    <button 
+                                        onClick={() => { onNavigate('admin-panel'); setShowUserMenu(false); }}
+                                        style={{ width: '100%', textAlign: 'left', padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem' }}
+                                    >
+                                        Admin Panel
+                                    </button>
+                                )}
+                                <button 
+                                    onClick={() => { onLogout(); setShowUserMenu(false); }}
+                                    style={{ width: '100%', textAlign: 'left', padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: '#d50055' }}
+                                >
+                                    Logout
+                                </button>
+                            </div>
+                        )}
+                        {!user && (
+                             <div className="admin-shortcut" style={{ position: 'absolute', top: '-15px', right: '0', fontSize: '10px' }}>
+                                <a href="#" onClick={(e) => { e.preventDefault(); onNavigate('admin-login'); }} style={{ color: '#999', textDecoration: 'none' }}>Admin?</a>
+                             </div>
+                        )}
+                    </div>
 
 
 
@@ -383,7 +424,7 @@ const Header = ({ onNavigate, theme, onToggleTheme, onSearch, cartCount, wishlis
                         </div>
                     </li>
                     <li className="nav-item">
-                        <a href="#" onClick={(e) => { e.preventDefault(); onNavigate('free-offers'); }}>FREE OFFERS</a>
+                        <a href="#" onClick={(e) => { e.preventDefault(); onNavigate('flash-sale'); }}>FLASH SALE</a>
                     </li>
                     <li className="nav-item">
                         <a href="#" onClick={(e) => { e.preventDefault(); onNavigate('daily-deals'); }}>DAILY DEALS</a>
